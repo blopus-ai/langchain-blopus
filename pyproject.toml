@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "langchain-blopus"
+version = "0.1.0"
+description = "An integration package connecting Blopus and LangChain"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Blopus" }]
+keywords = ["blopus", "langchain", "search", "web-search", "agents", "rag", "retriever"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+]
+
+# The HTTP layer lives in `blopus` and is not duplicated here. That is deliberate: request
+# shape, error mapping and the User-Agent (Cloudflare 1010-blocks unidentified library UAs)
+# all have exactly one home, so this package cannot drift away from the API.
+dependencies = [
+    "blopus>=0.3.4",
+    "langchain-core>=0.3",
+]
+
+[project.urls]
+Homepage = "https://blopus.ai"
+Documentation = "https://blopus.ai/docs/"
+Source = "https://github.com/blopus-ai/langchain-blopus"
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-asyncio>=0.23"]
+
+[tool.setuptools.packages.find]
+include = ["langchain_blopus*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"

@@ -40,21 +40,27 @@ _FETCH_DESCRIPTION = (
 
 
 class BlopusSearchInput(BaseModel):
-    """Arguments the model may set on a Blopus search."""
+    """Arguments the model may set on a Blopus search.
+
+    Every field defaults to ``None``, meaning "not specified by the model". The tool then
+    falls back to whatever default was configured on the tool itself. Giving these real
+    defaults here instead would silently override a developer's configuration on every call,
+    which is a bug you cannot see: the code runs and the setting is simply ignored.
+    """
 
     query: str = Field(
         description="A single-topic search query, roughly 2-8 keyword-like words."
     )
-    count: int = Field(
-        default=10,
+    count: Optional[int] = Field(
+        default=None,
         description=(
             "How many results to return. Billed and served in blocks of 10, so values "
-            "round up to the next 10. Maximum 50."
+            "round up to the next 10. Maximum 50. Defaults to 10."
         ),
     )
-    freshness: str = Field(
-        default="all",
-        description="Date filter: 'pd', 'pw', 'pm', 'p3m', 'p1y' or 'all'.",
+    freshness: Optional[str] = Field(
+        default=None,
+        description="Date filter: 'pd', 'pw', 'pm', 'p3m', 'p1y' or 'all'. Defaults to 'all'.",
     )
     include_domains: Optional[List[str]] = Field(
         default=None, description="Only return results from these domains."
@@ -69,15 +75,15 @@ class BlopusSearchInput(BaseModel):
             "is labelled, so leave it unset unless the caller asked for one language."
         ),
     )
-    news_only: bool = Field(
-        default=False,
+    news_only: Optional[bool] = Field(
+        default=None,
         description=(
             "Restrict to newsroom sources. Served from a smaller dedicated index, so it is "
             "faster rather than slower."
         ),
     )
-    include_content: bool = Field(
-        default=False,
+    include_content: Optional[bool] = Field(
+        default=None,
         description="Return the cleaned page text inline, avoiding a second fetch call.",
     )
 
@@ -155,24 +161,40 @@ class BlopusSearch(_BlopusToolBase):
     args_schema: Type[BaseModel] = BlopusSearchInput
     response_format: str = "content"
 
-    def _kwargs(self, **kw: Any) -> Dict[str, Any]:
-        return {k: v for k, v in kw.items() if v is not None}
+    # Defaults applied to every search this tool makes. A per-call argument from the model
+    # overrides them; anything the model leaves unset falls back to these.
+    count: int = 10
+    freshness: str = "all"
+    news_only: bool = False
+    include_content: bool = False
+    include_domains: Optional[List[str]] = None
+    exclude_domains: Optional[List[str]] = None
+    language: Optional[str] = None
+
+    def _resolve(self, **kw: Any) -> Dict[str, Any]:
+        """Per-call argument wins; None means the model did not specify, so use our default."""
+        out: Dict[str, Any] = {}
+        for k, v in kw.items():
+            v = getattr(self, k) if v is None else v
+            if v is not None:
+                out[k] = v
+        return out
 
     def _run(
         self,
         query: str,
-        count: int = 10,
-        freshness: str = "all",
+        count: Optional[int] = None,
+        freshness: Optional[str] = None,
         include_domains: Optional[List[str]] = None,
         exclude_domains: Optional[List[str]] = None,
         language: Optional[str] = None,
-        news_only: bool = False,
-        include_content: bool = False,
+        news_only: Optional[bool] = None,
+        include_content: Optional[bool] = None,
         run_manager: Optional[CallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = self.client.search(
             query,
-            **self._kwargs(
+            **self._resolve(
                 count=count,
                 freshness=freshness,
                 include_domains=include_domains,
@@ -187,18 +209,18 @@ class BlopusSearch(_BlopusToolBase):
     async def _arun(
         self,
         query: str,
-        count: int = 10,
-        freshness: str = "all",
+        count: Optional[int] = None,
+        freshness: Optional[str] = None,
         include_domains: Optional[List[str]] = None,
         exclude_domains: Optional[List[str]] = None,
         language: Optional[str] = None,
-        news_only: bool = False,
-        include_content: bool = False,
+        news_only: Optional[bool] = None,
+        include_content: Optional[bool] = None,
         run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = await self.aclient.search(
             query,
-            **self._kwargs(
+            **self._resolve(
                 count=count,
                 freshness=freshness,
                 include_domains=include_domains,

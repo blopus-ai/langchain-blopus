@@ -184,3 +184,33 @@ def test_retriever_k_is_passed_as_count(stub):
     BlopusRetriever(api_key="k", k=30).invoke("x")
     _, kw = stub.calls[0]
     assert kw["count"] == 30
+
+
+# --------------------------------------------------------------- constructor defaults
+# 0.1.0 accepted BlopusSearch(freshness="pw") and then silently searched with "all".
+# The call succeeded, so nothing looked wrong. These pin the behaviour.
+def test_constructor_default_reaches_the_api(stub):
+    BlopusSearch(api_key="k", freshness="pw").invoke({"query": "x"})
+    _, kw = stub.calls[0]
+    assert kw["freshness"] == "pw"
+
+
+def test_per_call_argument_overrides_the_constructor_default(stub):
+    BlopusSearch(api_key="k", freshness="pw").invoke({"query": "x", "freshness": "pd"})
+    _, kw = stub.calls[0]
+    assert kw["freshness"] == "pd"
+
+
+def test_all_constructor_defaults_are_honoured(stub):
+    BlopusSearch(api_key="k", count=30, news_only=True, include_content=True,
+                 language="pt", exclude_domains=["a.com"]).invoke({"query": "x"})
+    _, kw = stub.calls[0]
+    assert kw["count"] == 30 and kw["news_only"] is True
+    assert kw["include_content"] is True and kw["language"] == "pt"
+    assert kw["exclude_domains"] == ["a.com"]
+
+
+def test_unset_optional_filters_still_are_not_sent(stub):
+    BlopusSearch(api_key="k").invoke({"query": "x"})
+    _, kw = stub.calls[0]
+    assert "language" not in kw and "include_domains" not in kw

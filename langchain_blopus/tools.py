@@ -83,6 +83,16 @@ class BlopusSearchInput(BaseModel):
             "faster rather than slower."
         ),
     )
+    min_words: Optional[int] = Field(
+        default=None,
+        description=(
+            "Only return pages with at least this many words. Set 120 when the user "
+            "wants something to READ: analysis, background, a comparison, 'explain', "
+            "'how does'. Roughly 10-17% of the index is tag listings and stubs that "
+            "rank on keywords without answering anything. Leave unset for breaking "
+            "news, where a two-line wire story is a legitimate answer."
+        ),
+    )
     include_content: Optional[bool] = Field(
         default=None,
         description="Return the cleaned page text inline, avoiding a second fetch call.",
@@ -174,6 +184,7 @@ class BlopusSearch(_BlopusToolBase):
     freshness: str = "all"
     news_only: bool = False
     include_content: bool = False
+    min_words: Optional[int] = None
     include_domains: Optional[List[str]] = None
     exclude_domains: Optional[List[str]] = None
     language: Optional[str] = None
@@ -197,6 +208,7 @@ class BlopusSearch(_BlopusToolBase):
         language: Optional[str] = None,
         news_only: Optional[bool] = None,
         include_content: Optional[bool] = None,
+        min_words: Optional[int] = None,
         run_manager: Optional[CallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = self.client.search(
@@ -209,6 +221,7 @@ class BlopusSearch(_BlopusToolBase):
                 language=language,
                 news_only=news_only,
                 include_content=include_content,
+                min_words=min_words,
             ),
         )
         return self._shape(resp)
@@ -223,6 +236,7 @@ class BlopusSearch(_BlopusToolBase):
         language: Optional[str] = None,
         news_only: Optional[bool] = None,
         include_content: Optional[bool] = None,
+        min_words: Optional[int] = None,
         run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = await self.aclient.search(
@@ -235,6 +249,7 @@ class BlopusSearch(_BlopusToolBase):
                 language=language,
                 news_only=news_only,
                 include_content=include_content,
+                min_words=min_words,
             ),
         )
         return self._shape(resp)

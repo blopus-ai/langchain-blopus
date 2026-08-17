@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Add `min_words` to the search tool, its args schema and the retriever. Only return pages with
+  at least that many words. Measured: 10.2% of the news index and 17.3% of the rest index are
+  under 120 words, and they rank on keywords without answering anything.
+
 ## 0.1.2
 
 - Add the LangChain standard test suite (`langchain-tests`): unit tests for both tools and

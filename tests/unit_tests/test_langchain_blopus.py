@@ -243,3 +243,28 @@ def test_api_key_is_a_secret(monkeypatch):
     # the key must not leak into reprs, logs or LangSmith traces
     t = BlopusSearch(api_key="blp_live_supersecret")
     assert "supersecret" not in repr(t)
+
+
+# ------------------------------------------------------------------- min_words
+def test_min_words_is_forwarded(stub):
+    BlopusSearch(api_key="k").invoke({"query": "x", "min_words": 120})
+    _, kw = stub.calls[0]
+    assert kw["min_words"] == 120
+
+
+def test_min_words_constructor_default_applies(stub):
+    BlopusSearch(api_key="k", min_words=250).invoke({"query": "x"})
+    _, kw = stub.calls[0]
+    assert kw["min_words"] == 250
+
+
+def test_min_words_absent_when_unset(stub):
+    BlopusSearch(api_key="k").invoke({"query": "x"})
+    _, kw = stub.calls[0]
+    assert "min_words" not in kw
+
+
+def test_retriever_forwards_min_words(stub):
+    BlopusRetriever(api_key="k", min_words=200).invoke("x")
+    _, kw = stub.calls[0]
+    assert kw["min_words"] == 200

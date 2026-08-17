@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "langchain-blopus"
-version = "0.1.2"
+version = "0.1.3"
 description = "An integration package connecting Blopus and LangChain"
 readme = "README.md"
 requires-python = ">=3.9"

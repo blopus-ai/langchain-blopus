@@ -52,6 +52,13 @@ class BlopusRetriever(BaseRetriever):
     include_domains: Optional[List[str]] = None
     exclude_domains: Optional[List[str]] = None
     language: Optional[str] = None
+    min_words: Optional[int] = Field(
+        default=None,
+        description=(
+            "Only retrieve pages with at least this many words. Worth setting for RAG: "
+            "a 60-word stub adds noise to the context and answers nothing."
+        ),
+    )
     include_content: bool = Field(
         default=True,
         description=(
@@ -77,6 +84,7 @@ class BlopusRetriever(BaseRetriever):
             "exclude_domains": self.exclude_domains,
             "language": self.language,
             "include_content": self.include_content,
+            "min_words": self.min_words,
         }
 
     @staticmethod

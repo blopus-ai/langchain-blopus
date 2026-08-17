@@ -9,7 +9,8 @@ from langchain_core.callbacks import (
     CallbackManagerForToolRun,
 )
 from langchain_core.tools import BaseTool
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
+from langchain_core.utils import secret_from_env
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr
 
 from ._client import build_async_client, build_client
 
@@ -105,8 +106,11 @@ class _BlopusToolBase(BaseTool):
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
-    api_key: Optional[str] = Field(
-        default=None,
+    # SecretStr keeps the key out of reprs, logs and LangSmith traces, and the default_factory
+    # reads BLOPUS_API_KEY at construction so the value is inspectable rather than resolved
+    # somewhere deep in a later call.
+    api_key: Optional[SecretStr] = Field(
+        default_factory=secret_from_env("BLOPUS_API_KEY", default=None),
         description="Blopus API key. Falls back to the BLOPUS_API_KEY environment variable.",
     )
     base_url: Optional[str] = Field(default=None)
@@ -115,16 +119,19 @@ class _BlopusToolBase(BaseTool):
     _client: Any = PrivateAttr(default=None)
     _aclient: Any = PrivateAttr(default=None)
 
+    def _key(self) -> Optional[str]:
+        return self.api_key.get_secret_value() if self.api_key else None
+
     @property
     def client(self) -> Any:
         if self._client is None:
-            self._client = build_client(self.api_key, self.base_url, self.timeout)
+            self._client = build_client(self._key(), self.base_url, self.timeout)
         return self._client
 
     @property
     def aclient(self) -> Any:
         if self._aclient is None:
-            self._aclient = build_async_client(self.api_key, self.base_url, self.timeout)
+            self._aclient = build_async_client(self._key(), self.base_url, self.timeout)
         return self._aclient
 
 

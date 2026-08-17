@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "langchain-blopus"
-version = "0.1.1"
+version = "0.1.2"
 description = "An integration package connecting Blopus and LangChain"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -37,7 +37,7 @@ Documentation = "https://blopus.ai/docs/"
 Source = "https://github.com/blopus-ai/langchain-blopus"
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "pytest-asyncio>=0.23"]
+dev = ["pytest>=7", "pytest-asyncio>=0.23", "langchain-tests>=0.3"]
 
 [tool.setuptools.packages.find]
 include = ["langchain_blopus*"]

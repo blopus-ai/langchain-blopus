@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.2
+
+- Add the LangChain standard test suite (`langchain-tests`): unit tests for both tools and
+  integration tests for the tools and the retriever.
+- **Fix: the retriever ignored `k`.** Results are sold in blocks of ten and the API rounds
+  `count` up, so `BlopusRetriever(k=3)` returned ten documents. It now requests the block it
+  is billed for and returns exactly `k`, and `k` can be overridden per call.
+- `api_key` is now a `SecretStr` populated from `BLOPUS_API_KEY`, so it stays out of reprs,
+  logs and traces.
+
 ## 0.1.1
 
 - **Fix: constructor defaults were silently ignored.** `BlopusSearch(freshness="pw")` was

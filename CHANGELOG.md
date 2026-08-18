@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+### Added
+- `topics` / `exclude_topics` on `BlopusSearch` and `BlopusRetriever`. The tool description
+  tells the model that a topic is what a PUBLICATION covers, not what an article is about,
+  and that unknown topics match nothing so it should not guess.
+
+### Changed
+- **Requires `blopus>=0.5.0`** for the topic filters.
+
+
 ## 0.2.0
 
 ### Added

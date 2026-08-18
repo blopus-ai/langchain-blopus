@@ -97,6 +97,16 @@ class BlopusSearchInput(BaseModel):
         default=None,
         description="Return the cleaned page text inline, avoiding a second fetch call.",
     )
+    topics: Optional[List[str]] = Field(
+        default=None,
+        description=(
+            "Only return results from publications covering these topics, e.g. ['cybersecurity']. IMPORTANT: a topic describes what a PUBLICATION covers, not what an individual article is about - ['ai'] means 'pages from AI-focused sites', which is broader and coarser than 'pages about AI'. Values are matched exactly and unknown topics match nothing, so use the published vocabulary rather than guessing. Use it to scope or de-noise a search, never as a substitute for putting the subject in the query."
+        ),
+    )
+    exclude_topics: Optional[List[str]] = Field(
+        default=None,
+        description="Drop results from publications covering these topics, e.g. ['sports'].",
+    )
     include_images: Optional[bool] = Field(
         default=None,
         description=(
@@ -204,6 +214,8 @@ class BlopusSearch(_BlopusToolBase):
     include_content: bool = False
     min_words: Optional[int] = None
     include_images: bool = False
+    topics: Optional[List[str]] = None
+    exclude_topics: Optional[List[str]] = None
     include_domains: Optional[List[str]] = None
     exclude_domains: Optional[List[str]] = None
     language: Optional[str] = None
@@ -229,6 +241,8 @@ class BlopusSearch(_BlopusToolBase):
         include_content: Optional[bool] = None,
         min_words: Optional[int] = None,
         include_images: Optional[bool] = None,
+        topics: Optional[List[str]] = None,
+        exclude_topics: Optional[List[str]] = None,
         run_manager: Optional[CallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = self.client.search(
@@ -243,6 +257,8 @@ class BlopusSearch(_BlopusToolBase):
                 include_content=include_content,
                 min_words=min_words,
                 include_images=include_images,
+                topics=topics,
+                exclude_topics=exclude_topics,
             ),
         )
         return self._shape(resp)
@@ -259,6 +275,8 @@ class BlopusSearch(_BlopusToolBase):
         include_content: Optional[bool] = None,
         min_words: Optional[int] = None,
         include_images: Optional[bool] = None,
+        topics: Optional[List[str]] = None,
+        exclude_topics: Optional[List[str]] = None,
         run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = await self.aclient.search(
@@ -273,6 +291,8 @@ class BlopusSearch(_BlopusToolBase):
                 include_content=include_content,
                 min_words=min_words,
                 include_images=include_images,
+                topics=topics,
+                exclude_topics=exclude_topics,
             ),
         )
         return self._shape(resp)

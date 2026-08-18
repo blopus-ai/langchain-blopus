@@ -59,6 +59,14 @@ class BlopusRetriever(BaseRetriever):
             "a 60-word stub adds noise to the context and answers nothing."
         ),
     )
+    topics: Optional[List[str]] = Field(
+        default=None,
+        description=(
+            "Restrict retrieval to publications covering these topics. Source-level, "
+            "so it scopes the corpus rather than classifying individual documents."
+        ),
+    )
+    exclude_topics: Optional[List[str]] = None
     include_images: bool = Field(
         default=False,
         description=(
@@ -93,6 +101,8 @@ class BlopusRetriever(BaseRetriever):
             "include_content": self.include_content,
             "min_words": self.min_words,
             "include_images": self.include_images,
+            "topics": self.topics,
+            "exclude_topics": self.exclude_topics,
         }
 
     @staticmethod

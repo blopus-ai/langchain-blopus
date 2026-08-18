@@ -14,6 +14,22 @@ Set your API key, which you can create at [blopus.ai/app](https://blopus.ai/app)
 export BLOPUS_API_KEY="blp_live_..."
 ```
 
+
+### Images
+
+```python
+from langchain_blopus import BlopusSearch
+
+tool = BlopusSearch(include_images=True)
+out = tool.invoke({"query": "tesla factory"})
+for r in out["results"]:
+    if r.get("image"):        # absent is normal - coverage is partial
+        print(r["title"], r["image"])
+```
+
+Image support is in BETA. Every result also carries `word_count`, so an agent can see that
+a hit is a stub before spending a fetch call on it.
+
 ## Tools
 
 ### `BlopusSearch`

@@ -59,6 +59,13 @@ class BlopusRetriever(BaseRetriever):
             "a 60-word stub adds noise to the context and answers nothing."
         ),
     )
+    include_images: bool = Field(
+        default=False,
+        description=(
+            "Attach a hero image URL to each Document's metadata. Off by default: "
+            "most RAG chains do not use images and it costs tokens."
+        ),
+    )
     include_content: bool = Field(
         default=True,
         description=(
@@ -85,6 +92,7 @@ class BlopusRetriever(BaseRetriever):
             "language": self.language,
             "include_content": self.include_content,
             "min_words": self.min_words,
+            "include_images": self.include_images,
         }
 
     @staticmethod
@@ -107,6 +115,10 @@ class BlopusRetriever(BaseRetriever):
                         "score": r.score,
                         "published_at": r.published_at,
                         "language": r.language,
+                        # Surfaced so a chain can weigh or drop thin documents without
+                        # re-querying: a 40-word stub is noise in a context window.
+                        "word_count": getattr(r, "word_count", None),
+                        **({"image": r.image} if getattr(r, "image", None) else {}),
                     },
                 )
             )

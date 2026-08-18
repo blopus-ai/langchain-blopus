@@ -97,6 +97,16 @@ class BlopusSearchInput(BaseModel):
         default=None,
         description="Return the cleaned page text inline, avoiding a second fetch call.",
     )
+    include_images: Optional[bool] = Field(
+        default=None,
+        description=(
+            "Set true ONLY when the user actually asked to see a picture. Adds a hero "
+            "image URL to each result and costs roughly 295 extra tokens per 10 "
+            "results. Image support is in BETA and coverage is partial, so treat a "
+            "missing image as normal rather than an error, and never promise the user "
+            "a picture before you have a non-null URL in hand."
+        ),
+    )
 
 
 class BlopusFetchInput(BaseModel):
@@ -155,9 +165,17 @@ def _result_to_dict(r: Any) -> Dict[str, Any]:
         "score": r.score,
         "published_at": r.published_at,
         "language": r.language,
+        # Always present. Lets an agent see that a hit is a 40-word stub before it
+        # spends a fetch call reading it.
+        "word_count": getattr(r, "word_count", None),
     }
     if getattr(r, "content", None):
         out["content"] = r.content
+    # Only when include_images was requested AND the page actually has one.
+    if getattr(r, "image", None):
+        out["image"] = r.image
+        if getattr(r, "image_w", None):
+            out["image_w"], out["image_h"] = r.image_w, r.image_h
     return out
 
 
@@ -185,6 +203,7 @@ class BlopusSearch(_BlopusToolBase):
     news_only: bool = False
     include_content: bool = False
     min_words: Optional[int] = None
+    include_images: bool = False
     include_domains: Optional[List[str]] = None
     exclude_domains: Optional[List[str]] = None
     language: Optional[str] = None
@@ -209,6 +228,7 @@ class BlopusSearch(_BlopusToolBase):
         news_only: Optional[bool] = None,
         include_content: Optional[bool] = None,
         min_words: Optional[int] = None,
+        include_images: Optional[bool] = None,
         run_manager: Optional[CallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = self.client.search(
@@ -222,6 +242,7 @@ class BlopusSearch(_BlopusToolBase):
                 news_only=news_only,
                 include_content=include_content,
                 min_words=min_words,
+                include_images=include_images,
             ),
         )
         return self._shape(resp)
@@ -237,6 +258,7 @@ class BlopusSearch(_BlopusToolBase):
         news_only: Optional[bool] = None,
         include_content: Optional[bool] = None,
         min_words: Optional[int] = None,
+        include_images: Optional[bool] = None,
         run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = await self.aclient.search(
@@ -250,6 +272,7 @@ class BlopusSearch(_BlopusToolBase):
                 news_only=news_only,
                 include_content=include_content,
                 min_words=min_words,
+                include_images=include_images,
             ),
         )
         return self._shape(resp)

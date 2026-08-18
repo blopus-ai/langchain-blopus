@@ -9,7 +9,8 @@ from langchain_core.callbacks import (
     CallbackManagerForToolRun,
 )
 from langchain_core.tools import BaseTool
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
+from langchain_core.utils import secret_from_env
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr
 
 from ._client import build_async_client, build_client
 
@@ -82,9 +83,39 @@ class BlopusSearchInput(BaseModel):
             "faster rather than slower."
         ),
     )
+    min_words: Optional[int] = Field(
+        default=None,
+        description=(
+            "Only return pages with at least this many words. Set 120 when the user "
+            "wants something to READ: analysis, background, a comparison, 'explain', "
+            "'how does'. Roughly 10-17% of the index is tag listings and stubs that "
+            "rank on keywords without answering anything. Leave unset for breaking "
+            "news, where a two-line wire story is a legitimate answer."
+        ),
+    )
     include_content: Optional[bool] = Field(
         default=None,
         description="Return the cleaned page text inline, avoiding a second fetch call.",
+    )
+    topics: Optional[List[str]] = Field(
+        default=None,
+        description=(
+            "Only return results from publications covering these topics, e.g. ['cybersecurity']. IMPORTANT: a topic describes what a PUBLICATION covers, not what an individual article is about - ['ai'] means 'pages from AI-focused sites', which is broader and coarser than 'pages about AI'. Values are matched exactly and unknown topics match nothing, so use the published vocabulary rather than guessing. Use it to scope or de-noise a search, never as a substitute for putting the subject in the query."
+        ),
+    )
+    exclude_topics: Optional[List[str]] = Field(
+        default=None,
+        description="Drop results from publications covering these topics, e.g. ['sports'].",
+    )
+    include_images: Optional[bool] = Field(
+        default=None,
+        description=(
+            "Set true ONLY when the user actually asked to see a picture. Adds a hero "
+            "image URL to each result and costs roughly 295 extra tokens per 10 "
+            "results. Image support is in BETA and coverage is partial, so treat a "
+            "missing image as normal rather than an error, and never promise the user "
+            "a picture before you have a non-null URL in hand."
+        ),
     )
 
 
@@ -105,8 +136,11 @@ class _BlopusToolBase(BaseTool):
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
-    api_key: Optional[str] = Field(
-        default=None,
+    # SecretStr keeps the key out of reprs, logs and LangSmith traces, and the default_factory
+    # reads BLOPUS_API_KEY at construction so the value is inspectable rather than resolved
+    # somewhere deep in a later call.
+    api_key: Optional[SecretStr] = Field(
+        default_factory=secret_from_env("BLOPUS_API_KEY", default=None),
         description="Blopus API key. Falls back to the BLOPUS_API_KEY environment variable.",
     )
     base_url: Optional[str] = Field(default=None)
@@ -115,16 +149,19 @@ class _BlopusToolBase(BaseTool):
     _client: Any = PrivateAttr(default=None)
     _aclient: Any = PrivateAttr(default=None)
 
+    def _key(self) -> Optional[str]:
+        return self.api_key.get_secret_value() if self.api_key else None
+
     @property
     def client(self) -> Any:
         if self._client is None:
-            self._client = build_client(self.api_key, self.base_url, self.timeout)
+            self._client = build_client(self._key(), self.base_url, self.timeout)
         return self._client
 
     @property
     def aclient(self) -> Any:
         if self._aclient is None:
-            self._aclient = build_async_client(self.api_key, self.base_url, self.timeout)
+            self._aclient = build_async_client(self._key(), self.base_url, self.timeout)
         return self._aclient
 
 
@@ -138,9 +175,17 @@ def _result_to_dict(r: Any) -> Dict[str, Any]:
         "score": r.score,
         "published_at": r.published_at,
         "language": r.language,
+        # Always present. Lets an agent see that a hit is a 40-word stub before it
+        # spends a fetch call reading it.
+        "word_count": getattr(r, "word_count", None),
     }
     if getattr(r, "content", None):
         out["content"] = r.content
+    # Only when include_images was requested AND the page actually has one.
+    if getattr(r, "image", None):
+        out["image"] = r.image
+        if getattr(r, "image_w", None):
+            out["image_w"], out["image_h"] = r.image_w, r.image_h
     return out
 
 
@@ -167,6 +212,10 @@ class BlopusSearch(_BlopusToolBase):
     freshness: str = "all"
     news_only: bool = False
     include_content: bool = False
+    min_words: Optional[int] = None
+    include_images: bool = False
+    topics: Optional[List[str]] = None
+    exclude_topics: Optional[List[str]] = None
     include_domains: Optional[List[str]] = None
     exclude_domains: Optional[List[str]] = None
     language: Optional[str] = None
@@ -190,6 +239,10 @@ class BlopusSearch(_BlopusToolBase):
         language: Optional[str] = None,
         news_only: Optional[bool] = None,
         include_content: Optional[bool] = None,
+        min_words: Optional[int] = None,
+        include_images: Optional[bool] = None,
+        topics: Optional[List[str]] = None,
+        exclude_topics: Optional[List[str]] = None,
         run_manager: Optional[CallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = self.client.search(
@@ -202,6 +255,10 @@ class BlopusSearch(_BlopusToolBase):
                 language=language,
                 news_only=news_only,
                 include_content=include_content,
+                min_words=min_words,
+                include_images=include_images,
+                topics=topics,
+                exclude_topics=exclude_topics,
             ),
         )
         return self._shape(resp)
@@ -216,6 +273,10 @@ class BlopusSearch(_BlopusToolBase):
         language: Optional[str] = None,
         news_only: Optional[bool] = None,
         include_content: Optional[bool] = None,
+        min_words: Optional[int] = None,
+        include_images: Optional[bool] = None,
+        topics: Optional[List[str]] = None,
+        exclude_topics: Optional[List[str]] = None,
         run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
     ) -> Dict[str, Any]:
         resp = await self.aclient.search(
@@ -228,6 +289,10 @@ class BlopusSearch(_BlopusToolBase):
                 language=language,
                 news_only=news_only,
                 include_content=include_content,
+                min_words=min_words,
+                include_images=include_images,
+                topics=topics,
+                exclude_topics=exclude_topics,
             ),
         )
         return self._shape(resp)

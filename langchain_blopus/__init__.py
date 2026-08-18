@@ -10,4 +10,4 @@ from langchain_blopus.tools import BlopusFetch, BlopusSearch
 
 __all__ = ["BlopusSearch", "BlopusFetch", "BlopusRetriever", "__version__"]
 
-__version__ = "0.1.1"
+__version__ = "0.1.3"

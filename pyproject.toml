@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "langchain-blopus"
-version = "0.1.1"
+version = "0.3.0"
 description = "An integration package connecting Blopus and LangChain"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -27,7 +27,7 @@ classifiers = [
 # shape, error mapping and the User-Agent (Cloudflare 1010-blocks unidentified library UAs)
 # all have exactly one home, so this package cannot drift away from the API.
 dependencies = [
-    "blopus>=0.3.4",
+    "blopus>=0.5.0",
     "langchain-core>=0.3",
 ]
 
@@ -37,7 +37,7 @@ Documentation = "https://blopus.ai/docs/"
 Source = "https://github.com/blopus-ai/langchain-blopus"
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "pytest-asyncio>=0.23"]
+dev = ["pytest>=7", "pytest-asyncio>=0.23", "langchain-tests>=0.3"]
 
 [tool.setuptools.packages.find]
 include = ["langchain_blopus*"]
